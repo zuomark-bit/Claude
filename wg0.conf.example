@@ -1,0 +1,22 @@
+# /etc/wireguard/wg0.conf  —  参考模板
+# 服务器: 164.90.150.35 (DigitalOcean Ubuntu)
+# 客户端: mac-claude-proxy (10.0.0.2)
+#
+# 把下面的 <SERVER_PRIVATE_KEY> 替换为 /etc/wireguard/server_private.key 的内容
+# WAN 网卡名通过 `ip route show default` 查出来 (DigitalOcean 默认是 eth0)
+# 然后: chmod 600 /etc/wireguard/wg0.conf && systemctl restart wg-quick@wg0
+
+[Interface]
+Address    = 10.0.0.1/24
+ListenPort = 51280
+PrivateKey = <SERVER_PRIVATE_KEY>
+
+# ---- 关键: 开启转发 + NAT, 否则客户端能握手但上不了网 ----
+PostUp   = iptables -A FORWARD -i wg0 -j ACCEPT; iptables -A FORWARD -o wg0 -j ACCEPT; iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
+PostDown = iptables -D FORWARD -i wg0 -j ACCEPT; iptables -D FORWARD -o wg0 -j ACCEPT; iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE
+
+# ---- 客户端 mac-claude-proxy ----
+[Peer]
+# 从截图读到的客户端公钥
+PublicKey  = DTcSdde+gB2MKmvcG8szSJksWInYBppQRlC4YJCqKR8=
+AllowedIPs = 10.0.0.2/32
